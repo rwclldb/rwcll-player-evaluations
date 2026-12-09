@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { Check, Search } from "lucide-react";
 import { CoachKidBadge } from "@/components/coach-kid-badge";
 import { ExemptBadge, type ExemptScope } from "@/components/exempt-badge";
+import { WaitlistBadge } from "@/components/waitlist-badge";
 import { setBib, toggleCheckIn } from "./actions";
 
 export type CheckInRow = {
   player_season_id: number; first_name: string; last_name: string; league_age: number;
   evaluation_number: number | null; is_coach_kid: boolean; event_id: number; event_type: "primary" | "makeup";
-  start_time: string; end_time: string; location: string; checked_in_at: string | null; exempt_scope: ExemptScope | null;
+  start_time: string; end_time: string; location: string; checked_in_at: string | null; exempt_scope: ExemptScope | null; is_waitlisted?: boolean;
 };
 
 // Exempt from attending: not expected, so not "missing" (they can still be checked in if they come).
@@ -143,6 +144,7 @@ export function CheckInList({ rows: initial, isMakeup }: { rows: CheckInRow[]; i
                       Age {r.league_age} · {time(r.start_time)}
                       {r.is_coach_kid && <CoachKidBadge short />}
                       {r.exempt_scope && <ExemptBadge scope={r.exempt_scope} />}
+                      {r.is_waitlisted && <WaitlistBadge short />}
                       {done && <span className="font-medium text-emerald-700 dark:text-emerald-300">Here</span>}
                     </span>
                   </span>

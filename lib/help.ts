@@ -230,6 +230,7 @@ export const GUIDES: HelpGuide[] = [
             "No bib yet? Tap [[+ Bib]], type the number and tap [[Save]]. A bib already in use is refused with the name of who has it.",
             "Several people can check in at once; the list refreshes every 30 seconds.",
             "Players marked **Exempt from attending** aren't expected: they're left out of [[Not here yet]], the count and makeup days. Check them in if they come anyway.",
+            "**WL** means the player is on the league's waitlist. Check them in like everyone else: they're evaluated, just not drafted yet.",
           ] },
         ],
       },
