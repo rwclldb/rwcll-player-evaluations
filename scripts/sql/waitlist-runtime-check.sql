@@ -78,6 +78,16 @@ SELECT pg_temp.check((SELECT EXISTS (SELECT 1 FROM jsonb_array_elements(j->'wait
   AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(j->'players') w WHERE (w->>'player_season_id')::bigint = pg_temp.reg('W2')) FROM setup),
   'draft setup lists the waitlisted player and doesn''t offer them for Add');
 
+-- ---------- check-in ----------
+INSERT INTO public.evaluation_sessions (season_id, league_age, status) SELECT season_id, 9, 'setup' FROM ctx;
+INSERT INTO public.evaluation_session_events (evaluation_session_id, event_type, event_date, start_time, end_time, location)
+  SELECT id, 'primary', '2098-01-10', '09:00', '10:00', 'Field 1' FROM public.evaluation_sessions WHERE season_id = (SELECT season_id FROM ctx);
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('00000000-0000-4000-8000-0000000a1a01');
+SELECT pg_temp.check((SELECT string_agg(first_name || '=' || is_waitlisted, ',' ORDER BY first_name) FROM public.checkin_list((SELECT season_id FROM ctx), '2098-01-10'))
+  = 'Ann=false,Ben=true,Cal=false', 'the check-in list lists waitlisted players and marks them');
+RESET ROLE;
+
 -- ---------- by hand ----------
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('00000000-0000-4000-8000-0000000a1c01');
