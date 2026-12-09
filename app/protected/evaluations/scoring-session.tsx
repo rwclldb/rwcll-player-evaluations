@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { ChevronLeft, ChevronRight, CloudOff, History, Lock, Megaphone, MessageSquare, Search, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CoachKidBadge } from "@/components/coach-kid-badge";
+import { WaitlistBadge } from "@/components/waitlist-badge";
 import { ExemptBadge, type ExemptScope } from "@/components/exempt-badge";
 import { useOnline, useUnsent } from "@/components/offline-sync";
 import { enqueue, isNetworkError, removeFromQueue, type SavePayload } from "@/lib/offline-queue";
@@ -16,7 +17,7 @@ import { RatingInputs } from "./rating-inputs";
 
 export type ScoringCategory = { id: number; code: string; name: string; category_group: string; sort_order: number };
 // No birthdate: coaches and evaluators see the Little League age only (birthdate protection).
-export type ScoringPlayer = { id: number; bib: number | null; name: string; leagueAge: number; coachKid: boolean; here: boolean; exempt: ExemptScope | null };
+export type ScoringPlayer = { id: number; bib: number | null; name: string; leagueAge: number; coachKid: boolean; waitlisted?: boolean; here: boolean; exempt: ExemptScope | null };
 export type MyScores = { status: string; scores: Record<string, number>; answers: Record<string, string> };
 export type PriorYear = { prior_overall: number | null; prior_ratings: number; prior_skills: Record<string, number> };
 
@@ -280,7 +281,7 @@ export function ScoringSession(props: {
           <div>
             <p className="font-mono text-3xl font-bold text-foreground">{bibLabel(player)}</p>
             <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-foreground">
-              {player.name}{player.coachKid && <CoachKidBadge />}{player.exempt && <ExemptBadge scope={player.exempt} />}
+              {player.name}{player.coachKid && <CoachKidBadge />}{player.waitlisted && <WaitlistBadge />}{player.exempt && <ExemptBadge scope={player.exempt} />}
               {player.here && <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Here</span>}
               {calledChip(player.id)}
             </h2>
@@ -405,11 +406,12 @@ export function ScoringSession(props: {
                   <span className="w-14 shrink-0 font-mono text-base font-bold text-foreground">{p.bib ?? "—"}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-foreground">{p.name}</span>
-                    {(p.here || calledAt.has(p.id) || p.coachKid || p.exempt) && (
+                    {(p.here || calledAt.has(p.id) || p.coachKid || p.waitlisted || p.exempt) && (
                       <span className="mt-0.5 flex flex-wrap items-center gap-1">
                         {p.here && <span title="Checked in today" className="shrink-0 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">Here</span>}
                         {calledChip(p.id)}
                         {p.coachKid && <CoachKidBadge short />}
+                        {p.waitlisted && <WaitlistBadge short />}
                         {p.exempt && <ExemptBadge scope={p.exempt} short />}
                       </span>
                     )}

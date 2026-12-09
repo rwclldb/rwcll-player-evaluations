@@ -18,7 +18,7 @@ export type RosterDivision = {
   season_division_id: number; name: string; min_age: number | null; max_age: number | null;
   released_at: string | null; draft_status: string | null; teams: RosterTeam[];
 };
-export type Unplaced = { player_season_id: number; first_name: string; last_name: string; league_age: number | null; bib: number | null; pools: string[] | null };
+export type Unplaced = { player_season_id: number; first_name: string; last_name: string; league_age: number | null; bib: number | null; pools: string[] | null; waitlisted?: boolean };
 export type Move = { player_season_id: number; first_name: string; last_name: string; from: string | null; to: string | null; note: string; by: string; at: string; pick_removed: boolean };
 export type SeasonRosters = { divisions: RosterDivision[]; unplaced: Unplaced[]; moves: Move[] };
 

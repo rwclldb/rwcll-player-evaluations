@@ -55,7 +55,7 @@ const backup = {
     ],
     // A future column holding a birthdate must never reach the CSV.
     players: [{ id: 10, first_name: "=Ann", last_name: "O'Neil, Jr.", has_birth_date: true, date_of_birth: "2018-01-02" }],
-    player_seasons: [{ id: 100, player_id: 10, season_id: 2, league_age: 8, evaluation_number: 201, is_coach_kid: true, registration_source: "import" }],
+    player_seasons: [{ id: 100, player_id: 10, season_id: 2, league_age: 8, evaluation_number: 201, is_coach_kid: true, is_waitlisted: true, registration_source: "import" }],
     evaluation_sessions: [{ id: 5, season_id: 2, league_age: 8, status: "open" }],
     evaluation_session_events: [{ id: 50, evaluation_session_id: 5, event_type: "primary", event_date: "2027-01-23", start_time: "09:00:00", end_time: "10:30:00", location: "Red Morton" }],
     evaluator_assignments: [{ id: 1, evaluation_session_id: 5, evaluator_user_id: COACH, evaluator_type: "coach" }],
@@ -89,8 +89,8 @@ check("no birthdate in any file", Object.values(files).every((text) => !text.inc
 check("CSV files start with a BOM for Excel", files["players.csv"].startsWith("﻿") && files["tables/players.csv"].startsWith("﻿"));
 check("a name starting with = is not run as a formula", csvCell("=Ann") === `"'=Ann"`, csvCell("=Ann"));
 check("commas and quotes are escaped", csvCell('a,"b"') === '"a,""b"""', csvCell('a,"b"'));
-check("players.csv row: age, bib, names, coach's kid, exemption, DOB on file, check-ins",
-  lines("players.csv")[1].startsWith(`8,201,"O'Neil, Jr.","'=Ann",Yes,Attendance,Yes,`) && lines("players.csv")[1].includes(",1,0,1,100,10"), lines("players.csv")[1]);
+check("players.csv row: age, bib, names, coach's kid, waitlist, exemption, DOB on file, check-ins",
+  lines("players.csv")[1].startsWith(`8,201,"O'Neil, Jr.","'=Ann",Yes,Yes,Attendance,Yes,`) && lines("players.csv")[1].includes(",1,0,1,100,10"), lines("players.csv")[1]);
 check("scores.csv has a column per category with the scorer's name and answers",
   lines("scores.csv")[0].includes("Hitting,Throwing,Pitching Mechanics") && lines("scores.csv")[1].includes("Avery Coach,Coach,Saved")
   && lines("scores.csv")[1].includes(",4,,3,yes,"), lines("scores.csv"));

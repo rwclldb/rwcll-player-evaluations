@@ -18,6 +18,7 @@ type StageRow = {
   paymentStatus: string;
   leagueAge: number | null;
   coachKid?: boolean | null;
+  waitlist?: boolean | null;
   /** SHA-256 hex fingerprint of the Sports Connect account email (computed in the browser). */
   accountKey?: string | null;
   issues: string[];
@@ -56,6 +57,7 @@ export async function stageSportsConnectImport(input: {
     paymentStatus: String(row.paymentStatus ?? "").slice(0, 100),
     leagueAge: row.leagueAge === null ? null : Number(row.leagueAge),
     coachKid: typeof row.coachKid === "boolean" ? row.coachKid : null,
+    waitlist: typeof row.waitlist === "boolean" ? row.waitlist : null,
     issues: Array.isArray(row.issues) ? row.issues.map((issue) => String(issue).slice(0, 300)).slice(0, 30) : [],
   }));
   if (rows.some((row) => !Number.isSafeInteger(row.line) || row.line < 2)) {

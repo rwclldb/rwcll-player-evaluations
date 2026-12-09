@@ -5,6 +5,7 @@ import { ArrowLeft, Hash, Search, UserPlus, Users, Copy } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { CoachKidBadge } from "@/components/coach-kid-badge";
+import { WaitlistBadge } from "@/components/waitlist-badge";
 import { ExemptBadge, type ExemptScope } from "@/components/exempt-badge";
 import { type RegistrationRow } from "@/lib/players";
 import { DobMarker } from "@/components/dob-marker";
@@ -18,6 +19,7 @@ const FILTERS = [
   { key: "noage", label: "No age group" },
   { key: "onsite", label: "Added on site" },
   { key: "coachkid", label: "Coach's kids" },
+  { key: "waitlist", label: "Waitlist" },
   { key: "exempt", label: "Exempt" },
 ] as const;
 
@@ -37,7 +39,7 @@ async function PlayersContent({ searchParams }: { searchParams: SearchParams }) 
 
   const { data, error } = season
     ? await supabase.from("player_seasons")
-        .select("id, season_id, evaluation_number, league_age, league_age_source, registration_source, external_player_id, is_coach_kid, players(id, first_name, last_name, has_birth_date)")
+        .select("id, season_id, evaluation_number, league_age, league_age_source, registration_source, external_player_id, is_coach_kid, is_waitlisted, players(id, first_name, last_name, has_birth_date)")
         .eq("season_id", season.id)
     : { data: [], error: null };
   const { data: exemptData } = season ? await supabase.rpc("season_exemptions", { p_season_id: season.id }) : { data: [] };
@@ -52,6 +54,7 @@ async function PlayersContent({ searchParams }: { searchParams: SearchParams }) 
     noage: all.filter((r) => r.league_age === null).length,
     onsite: all.filter((r) => r.registration_source === "on_site").length,
     coachkid: all.filter((r) => r.is_coach_kid).length,
+    waitlist: all.filter((r) => r.is_waitlisted).length,
     exempt: all.filter((r) => exempt.has(r.id)).length,
   };
   const show = FILTERS.some((f) => f.key === params.show) ? params.show! : "all";
@@ -62,6 +65,7 @@ async function PlayersContent({ searchParams }: { searchParams: SearchParams }) 
     if (show === "noage" && r.league_age !== null) return false;
     if (show === "onsite" && r.registration_source !== "on_site") return false;
     if (show === "coachkid" && !r.is_coach_kid) return false;
+    if (show === "waitlist" && !r.is_waitlisted) return false;
     if (show === "exempt" && !exempt.has(r.id)) return false;
     if (params.age && String(r.league_age) !== params.age) return false;
     if (!q) return true;
@@ -157,6 +161,7 @@ async function PlayersContent({ searchParams }: { searchParams: SearchParams }) 
                     {r.players?.last_name}, {r.players?.first_name}
                   </Link>
                   {r.is_coach_kid && <span className="ml-2 align-middle"><CoachKidBadge /></span>}
+                  {r.is_waitlisted && <span className="ml-2 align-middle"><WaitlistBadge /></span>}
                   {exempt.has(r.id) && <span className="ml-2 align-middle"><ExemptBadge scope={exempt.get(r.id)!} /></span>}
                 </td>
                 <td className="px-3 py-2"><DobMarker has={r.players?.has_birth_date} /></td>

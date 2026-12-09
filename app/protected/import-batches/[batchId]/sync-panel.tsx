@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { applyTickedChanges, keepAppValues } from "./sync-actions";
 import { RevealBirthdate } from "@/components/reveal-birthdate";
+import { TickAllButton } from "./tick-all";
 
 type Change = { field: string; label: string; current: string; incoming: string; auto: boolean; applied?: boolean; blocked?: string | null; note?: string | null };
 type SyncRow = {
@@ -43,6 +44,10 @@ export async function SyncPanel({ batchId, message, error }: { batchId: number; 
   const reviewed = rows.filter((r) => r.review_state === "changes_reviewed");
   const upToDate = rows.filter((r) => r.review_state === "up_to_date");
   const autoUpdated = rows.filter((r) => r.sync_changes.some((c) => c.auto));
+  // Waitlist changes get their own summary so a batch of status changes is easy to see and tick at once.
+  const waitlistChanges = waiting.flatMap((r) => r.sync_changes.filter((c) => c.field === "waitlist" && !c.auto && !c.blocked).map((c) => ({ row: r, change: c })));
+  const offWaitlist = waitlistChanges.filter((w) => w.change.incoming === "Not on the waitlist");
+  const onWaitlist = waitlistChanges.filter((w) => w.change.incoming === "On the waitlist");
 
   return (
     <section id="registered" className="scroll-mt-20 space-y-3 rounded-lg border border-border bg-card p-4">
@@ -66,6 +71,21 @@ export async function SyncPanel({ batchId, message, error }: { batchId: number; 
       {waiting.length > 0 && (
         <form action={applyTickedChanges} className="space-y-3">
           <input type="hidden" name="batchId" value={batchId} />
+          {waitlistChanges.length > 0 && (
+            <div className="space-y-2 rounded-md border border-violet-500/40 bg-violet-500/5 p-3">
+              <p className="text-sm font-semibold text-foreground">Waitlist status changed for {waitlistChanges.length} player{waitlistChanges.length === 1 ? "" : "s"}</p>
+              {offWaitlist.length > 0 && (
+                <p className="text-sm"><span className="font-medium">Off the waitlist ({offWaitlist.length}):</span>{" "}
+                  <span className="text-muted-foreground">{offWaitlist.map((w) => `${w.row.first_name} ${w.row.last_name}`).join(", ")}</span></p>
+              )}
+              {onWaitlist.length > 0 && (
+                <p className="text-sm"><span className="font-medium">Now on the waitlist ({onWaitlist.length}):</span>{" "}
+                  <span className="text-muted-foreground">{onWaitlist.map((w) => `${w.row.first_name} ${w.row.last_name}`).join(", ")}</span></p>
+              )}
+              <p className="text-xs text-muted-foreground">Players off the waitlist join the draft pools; players on it leave them. Tick them all here, check the list below, then press Apply ticked changes.</p>
+              <TickAllButton field="waitlist" label={`Tick all ${waitlistChanges.length} waitlist change${waitlistChanges.length === 1 ? "" : "s"}`} />
+            </div>
+          )}
           {waiting.map((row) => (
             <div key={row.id} className="rounded-md border border-amber-500/40 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -8,6 +8,7 @@ export type RegistrationRow = {
   registration_source: string;
   external_player_id: string | null;
   is_coach_kid: boolean;
+  is_waitlisted: boolean;
   // Birthdates are never read in lists (birthdate protection); has_birth_date says whether one is on file.
   players: { id: number; first_name: string; last_name: string; has_birth_date: boolean } | null;
 };

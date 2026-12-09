@@ -33,6 +33,8 @@ export type RoadmapData = {
   duplicates?: number;
   /** The season's age chart: birth months uploaded and players whose age doesn't match it; filled in by the page. */
   ageChart?: { rows: number; mismatches: number };
+  /** Players on the waitlist and not on a team (scored, but in no draft pool); filled in by the page. */
+  waitlisted?: number;
   /** Teams and family links for the Teams and draft stage; filled in by the page (teamsSummary). */
   teams?: TeamsSummary;
   stage: StageKey;
@@ -166,6 +168,14 @@ export function buildSteps(d: RoadmapData, stage: StageKey): Step[] {
             { href: "/protected/import-preview", label: "Upload CSV", primary: reg.total === 0 },
             { href: "/protected/import-batches", label: "Review imports", primary: d.imports.registration_rows_to_review > 0 },
           ],
+        },
+        {
+          key: "waitlist", title: "Mark waitlisted players",
+          status: "info",
+          detail: (d.waitlisted ?? 0) > 0
+            ? `${plural(d.waitlisted ?? 0, "player")} on the waitlist. They're scored as usual but stay out of every draft until taken off.`
+            : "Add a Waitlist column (true/false) to the Sports Connect file, or mark a player on their page. Waitlisted players are scored but not drafted.",
+          links: [{ href: `/protected/players?season=${sid}&show=waitlist`, label: "Waitlist" }],
         },
         {
           key: "bibs", title: "Give every player a bib",
@@ -401,6 +411,14 @@ export function buildSteps(d: RoadmapData, stage: StageKey): Step[] {
           detail: t.suggestions > 0 ? `${plural(t.suggestions, "suggestion")} from the registration file waiting (same family account, or a coach's email).`
             : `${plural(t.siblingGroups, "sibling group")}. Siblings in the same division go to the same team.`,
           links: [{ href: families, label: "Siblings", primary: t.suggestions > 0 }],
+        },
+        {
+          key: "waitlist-draft", title: "Settle the waitlist before each draft",
+          status: (d.waitlisted ?? 0) > 0 ? "attention" : "done",
+          detail: (d.waitlisted ?? 0) > 0
+            ? `${plural(d.waitlisted ?? 0, "player")} still on the waitlist and in no draft pool. Take anyone who got a spot off the waitlist before their division's draft starts.`
+            : "Nobody is on the waitlist.",
+          links: [{ href: `/protected/players?season=${sid}&show=waitlist`, label: "Waitlist", primary: (d.waitlisted ?? 0) > 0 }],
         },
         { key: "release-first", title: "Release the draft reports", status: "info", detail: "A draft can't start until its age groups are released to coaches (After evaluations).", links: [{ href: "/protected/sessions", label: "Sessions" }] },
         (() => {

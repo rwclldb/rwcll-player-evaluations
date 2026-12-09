@@ -175,6 +175,20 @@ export async function setCoachKid(formData: FormData) {
   go(back, "message", formData.get("value") === "true" ? "Marked as a coach's kid." : "No longer marked as a coach's kid.");
 }
 
+// Put a player on the waitlist or take them off (admins and registrars; reason kept in the audit log).
+export async function setWaitlist(formData: FormData) {
+  const registrationId = id(formData.get("registrationId"));
+  const back = `/protected/players/${registrationId}`;
+  const value = formData.get("value") === "true";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_waitlist", {
+    p_player_season_id: registrationId, p_value: value, p_reason: String(formData.get("reason") ?? ""),
+  });
+  if (error) go(back, "error", error.message);
+  revalidatePath("/protected/players");
+  go(back, "message", value ? "Put on the waitlist. They're scored as usual but left out of the draft pools." : "Taken off the waitlist. They're in the draft pools now.");
+}
+
 // ---------- possible duplicates (admins) ----------
 const DUPLICATES = "/protected/players/duplicates";
 

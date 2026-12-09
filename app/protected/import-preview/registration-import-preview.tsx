@@ -1,6 +1,7 @@
 "use client";
 
 import { DobMarker } from "@/components/dob-marker";
+import { WaitlistBadge } from "@/components/waitlist-badge";
 import { useMemo, useState, useRef, type ChangeEvent, type DragEvent } from "react";
 import { stageSportsConnectImport } from "./actions";
 import type { ChartEntry } from "@/lib/age-chart";
@@ -352,6 +353,11 @@ export function RegistrationImportPreview({ seasons }: { seasons: AvailableSeaso
             <Metric label="Duplicate Player IDs" value={summary.duplicateIds} color={summary.duplicateIds > 0 ? "text-amber-700 dark:text-amber-400" : "text-slate-700 dark:text-slate-300"} />
             <Metric label="Outside Active Divisions" value={summary.reviewDivisions} color={summary.reviewDivisions > 0 ? "text-amber-700 dark:text-amber-400" : "text-slate-700 dark:text-slate-300"} />
           </div>
+          <p className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground">
+            {rows.some((r) => r.waitlist !== null)
+              ? <><b>{rows.filter((r) => r.waitlist === true).length}</b> on the waitlist, <b>{rows.filter((r) => r.waitlist === false).length}</b> registered{rows.some((r) => r.waitlist === null) ? <>, <b>{rows.filter((r) => r.waitlist === null).length}</b> with the Waitlist cell blank (left as they are)</> : null}. Waitlisted players are scored but can&apos;t be drafted until they&apos;re taken off the waitlist.</>
+              : <>No Waitlist column in this file. New players are added as registered (not on the waitlist), and players already registered keep their waitlist status. To mark waitlisted players, add a <span className="font-mono">Waitlist</span> column: true for the waitlist report, false for the registered report.</>}
+          </p>
 
           {/* Breakdown Summaries Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -434,7 +440,7 @@ export function RegistrationImportPreview({ seasons }: { seasons: AvailableSeaso
                   <table className="w-full text-left text-sm">
                     <thead className="bg-background text-xs font-mono uppercase tracking-wider text-muted-foreground border-b border-border">
                       <tr>
-                        {["Line", "Player ID", "Player", "DOB", "Age", "Division", "Payment", "Registration #", "Coach's Kid", "Review Flags"].map((heading) => (
+                        {["Line", "Player ID", "Player", "DOB", "Age", "Division", "Payment", "Registration #", "Coach's Kid", "Waitlist", "Review Flags"].map((heading) => (
                           <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>
                         ))}
                       </tr>
@@ -451,6 +457,7 @@ export function RegistrationImportPreview({ seasons }: { seasons: AvailableSeaso
                           <td className="px-4 py-3 text-xs text-slate-700 dark:text-slate-300">{row.paymentStatus || "—"}</td>
                           <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{row.registrationNumber || "—"}</td>
                           <td className="px-4 py-3 text-xs">{row.coachKid ? <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-semibold text-sky-800 dark:text-sky-300">Yes</span> : <span className="text-muted-foreground">—</span>}</td>
+                          <td className="px-4 py-3 text-xs">{row.waitlist ? <WaitlistBadge /> : <span className="text-muted-foreground">{row.waitlist === false ? "No" : "—"}</span>}</td>
                           <td className="px-4 py-3">
                             <div className="flex max-w-sm flex-wrap gap-1">
                               {row.issues.length ? (
