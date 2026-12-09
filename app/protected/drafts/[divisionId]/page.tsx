@@ -409,6 +409,23 @@ async function SetupContent({ params, searchParams }: { params: Params; searchPa
             </ul>
           </div>
         )}
+        {(s.waitlisted ?? []).length > 0 && (
+          <details className="rounded-lg border border-violet-500/40 bg-violet-500/5 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-foreground">On the waitlist, not in the pool ({(s.waitlisted ?? []).length})</summary>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Ages {s.division.min_age}–{s.division.max_age}. They can&apos;t be drafted until they&apos;re taken off the waitlist on their player page;
+              then they join the pool by the usual rules.
+            </p>
+            <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+              {(s.waitlisted ?? []).map((w) => (
+                <li key={w.player_season_id}>
+                  <Link href={`/protected/players/${w.player_season_id}`} className="font-medium text-foreground underline-offset-2 hover:underline">{w.last_name}, {w.first_name}</Link>{" "}
+                  <span className="text-xs text-muted-foreground">age {w.league_age ?? "?"}{w.bib ? ` · bib ${w.bib}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </Section>
 
       {editable && (

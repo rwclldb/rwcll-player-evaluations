@@ -15,6 +15,8 @@ export type PreviewRow = {
   leagueAge: number | null;
   /** Optional "Coaches Kid" column: true/false, or null when the file has no such column or the cell is blank. */
   coachKid: boolean | null;
+  /** Optional "Waitlist" column: true = on the waitlist, false = registered, null = no column or blank cell. */
+  waitlist: boolean | null;
   /** The Sports Connect account email ("User Email"). Stays in the browser: only its fingerprint is sent (accountKey). */
   accountEmail: string;
   issues: string[];
@@ -34,6 +36,13 @@ export async function accountKey(email: string): Promise<string | null> {
 // Optional column marking a coach's child. Yes/No style values; anything else is flagged for review.
 export const COACH_KID_HEADERS = ["Coaches Kid", "Coach's Kid", "Coach Kid", "Coaches Child", "Coach's Child"];
 const headerKey = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");
+// Optional column marking a player on the league's waitlist (scored, but not drafted until taken off). Sports Connect
+// has no such column: the league exports the registered and waitlist reports and merges them with this column.
+export const WAITLIST_HEADERS = ["Waitlist", "Wait List", "Waitlisted", "On Waitlist", "On Wait List"];
+/** Yes/No style values (true/false, y/n, 1/0); blank is null; anything else is "bad". */
+export function parseYesNo(value: string): boolean | null | "bad" {
+  return parseCoachKid(value);
+}
 export function parseCoachKid(value: string): boolean | null | "bad" {
   const v = value.trim().toLowerCase();
   if (v === "") return null;
@@ -120,7 +129,7 @@ export function leagueAgeForBirthDate(value: string | null | undefined, chart?: 
   return date ? chartMap(chart).get(`${date.year}-${date.month}`) ?? null : null;
 }
 
-export function makePreview(text: string, chart?: ChartEntry[] | null): { rows: PreviewRow[]; missingHeaders: string[] } {
+export function makePreview(text: string, chart?: ChartEntry[] | null): { rows: PreviewRow[]; missingHeaders: string[]; hasWaitlistColumn?: boolean } {
   const ages = chartMap(chart);
   const records = parseCsvLines(text);
   const parsed = records.map((r) => r.cells);
@@ -131,6 +140,7 @@ export function makePreview(text: string, chart?: ChartEntry[] | null): { rows: 
   if (missingHeaders.length) return { rows: [], missingHeaders };
   const get = (cells: string[], header: string) => (cells[indexes.get(header)!] ?? "").trim();
   const kidHeader = headers.find((h) => COACH_KID_HEADERS.some((k) => headerKey(k) === headerKey(h)));
+  const waitlistHeader = headers.find((h) => WAITLIST_HEADERS.some((k) => headerKey(k) === headerKey(h)));
   const emailHeader = ACCOUNT_EMAIL_HEADERS.map((a) => headers.find((h) => headerKey(h) === headerKey(a))).find(Boolean);
   const rows = parsed.slice(1).map((cells, index): PreviewRow => {
     const playerId = get(cells, "Player Id");
@@ -152,6 +162,9 @@ export function makePreview(text: string, chart?: ChartEntry[] | null): { rows: 
     const kidRaw = kidHeader ? (cells[indexes.get(kidHeader)!] ?? "").trim() : "";
     const kid = parseCoachKid(kidRaw);
     if (kid === "bad") issues.push(`Coaches Kid value "${kidRaw}" not understood (use Yes or No)`);
+    const waitlistRaw = waitlistHeader ? (cells[indexes.get(waitlistHeader)!] ?? "").trim() : "";
+    const waitlist = parseYesNo(waitlistRaw);
+    if (waitlist === "bad") issues.push(`Waitlist value "${waitlistRaw}" not understood (use true or false)`);
     return {
       line: records[index + 1].line,
       playerId,
@@ -164,6 +177,7 @@ export function makePreview(text: string, chart?: ChartEntry[] | null): { rows: 
       paymentStatus,
       leagueAge,
       coachKid: kid === "bad" ? null : kid,
+      waitlist: waitlist === "bad" ? null : waitlist,
       accountEmail: emailHeader ? (cells[indexes.get(emailHeader)!] ?? "").trim() : "",
       issues,
     };
@@ -176,7 +190,7 @@ export function makePreview(text: string, chart?: ChartEntry[] | null): { rows: 
     if (row.playerId && (counts.get(row.playerId) ?? 0) > 1) row.issues.push("Duplicate Player ID in file");
     if (row.registrationNumber && (registrationCounts.get(row.registrationNumber) ?? 0) > 1) row.issues.push("Duplicate Registration Number in file");
   }
-  return { rows, missingHeaders };
+  return { rows, missingHeaders, hasWaitlistColumn: Boolean(waitlistHeader) };
 }
 
 

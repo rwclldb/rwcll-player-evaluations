@@ -14,7 +14,7 @@ export type Draft = {
   siblings_together: boolean; sibling_optional: "always_take" | "ask" | "send_down"; pick_timer_seconds: number | null;
   order_source: "draw" | "manual" | null; order_set_at: string | null; copied_from: string | null;
 };
-export type Brief = { player_season_id: number; first_name: string; last_name: string; league_age: number | null; bib: number | null; is_coach_kid?: boolean };
+export type Brief = { player_season_id: number; first_name: string; last_name: string; league_age: number | null; bib: number | null; is_coach_kid?: boolean; waitlisted?: boolean };
 export type PoolPlayer = Brief & {
   reason: "override_in" | "coach_kid" | "must_draft_age" | "by_age" | "requested" | "from_above";
   must_draft: boolean; requested: string | null; from_division: string | null;
@@ -35,6 +35,8 @@ export type DraftSetup = {
   ages: { league_age: number; status: string; released: boolean }[];
   other_divisions: { season_division_id: number; name: string }[];
   players: Brief[];
+  /** Waitlisted players of this division's ages: not in the pool until taken off the waitlist. */
+  waitlisted?: Brief[];
 };
 
 export const STATUS_LABEL: Record<string, string> = { setup: "Setting up", live: "Live", paused: "Paused", done: "Finished" };

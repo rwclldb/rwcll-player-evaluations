@@ -91,11 +91,11 @@ export function buildBackupFiles(backup: Backup, draft: DraftRow[], madeBy: stri
 
   // Players: one row per registration.
   files["players.csv"] = toCsv(
-    ["Age", "Bib", "Last Name", "First Name", "Coach's Kid", "Exempt", "Birthdate on file", "Sports Connect Player Id",
+    ["Age", "Bib", "Last Name", "First Name", "Coach's Kid", "Waitlist", "Exempt", "Birthdate on file", "Sports Connect Player Id",
       "Registration Number", "Payment Status", "Added by", "Check-ins", "Times called", "Scores saved", "Registration id", "Player id"],
     registrations.map((r) => {
       const p = players.get(n(r.player_id));
-      return [r.league_age as Cell, r.evaluation_number as Cell, ...nameOf(r), r.is_coach_kid ? "Yes" : "",
+      return [r.league_age as Cell, r.evaluation_number as Cell, ...nameOf(r), r.is_coach_kid ? "Yes" : "", r.is_waitlisted ? "Yes" : "",
         EXEMPT_LABEL[activeExemption.get(n(r.id)) ?? ""] ?? "", p?.has_birth_date ? "Yes" : "No", r.external_player_id as Cell,
         r.external_registration_id as Cell, r.registration_payment_status as Cell, r.registration_source === "on_site" ? "On site (walk-up)" : "Import",
         checkins.get(n(r.id)) ?? 0, calls.get(n(r.id)) ?? 0, submitted.get(n(r.id)) ?? 0, r.id as Cell, r.player_id as Cell];
@@ -106,14 +106,14 @@ export function buildBackupFiles(backup: Backup, draft: DraftRow[], madeBy: stri
   const draftSorted = [...draft].sort((a, b) =>
     (a.league_age ?? 99) - (b.league_age ?? 99) || (b.evaluator_overall ?? -1) - (a.evaluator_overall ?? -1) || (a.evaluation_number ?? 1e9) - (b.evaluation_number ?? 1e9));
   files["draft-report.csv"] = toCsv(
-    ["Age", "Bib", "Last Name", "First Name", "Coach's Kid", "Exempt", "Evaluator Overall", "Evaluators", "Coach Overall",
+    ["Age", "Bib", "Last Name", "First Name", "Coach's Kid", "Waitlist", "Exempt", "Evaluator Overall", "Evaluators", "Coach Overall",
       "Coach Overall (high/low dropped)", "Coaches", "Prior-Year Overall", "Prior-Year Ratings",
       ...CORE.flatMap(([, l]) => [`Evaluator ${l}`, `Coach ${l}`, `Coach ${l} (high/low dropped)`, `Prior ${l}`]),
       "Evaluator Pitching", "Coach Pitching", "Evaluator Catching", "Coach Catching", "Blank core skills", "Not evaluated marks", "Drafts (not counted)"],
     draftSorted.map((d) => {
       const a = d.skill_averages ?? {};
       const reg = regById.get(d.player_season_id);
-      return [d.league_age, d.evaluation_number, d.last_name, d.first_name, reg?.is_coach_kid ? "Yes" : "",
+      return [d.league_age, d.evaluation_number, d.last_name, d.first_name, reg?.is_coach_kid ? "Yes" : "", reg?.is_waitlisted ? "Yes" : "",
         EXEMPT_LABEL[activeExemption.get(d.player_season_id) ?? ""] ?? "",
         two(d.evaluator_overall), d.evaluator_evaluations, two(d.coach_overall), two(a.coach_trimmed_overall), d.coach_evaluations,
         two(d.prior_overall), d.prior_ratings,
@@ -227,7 +227,7 @@ export function buildBackupFiles(backup: Backup, draft: DraftRow[], madeBy: stri
     `Easy to read:`,
     `  draft-report.csv   averages per player (evaluator, coach, coach with high/low dropped, prior-year), by age group`,
     `  scores.csv         every saved score, one row per scorer per player, with experience answers and evaluator notes`,
-    `  players.csv        every registration: age, bib, coach's kid, exemptions, check-ins, calls`,
+    `  players.csv        every registration: age, bib, coach's kid, waitlist, exemptions, check-ins, calls`,
     `  prior-year.csv     last season's coach ratings of this season's players`,
     `  people.csv         accounts, roles, coach divisions and assigned age groups`,
     `  schedule.csv       each age group's status, events, times and places`,

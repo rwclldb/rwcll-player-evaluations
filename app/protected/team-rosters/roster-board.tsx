@@ -9,9 +9,10 @@ import { movePlayer, releaseRosters } from "./actions";
 const input = "h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
 const name = (p: { first_name: string; last_name: string }) => `${p.last_name}, ${p.first_name}`;
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+const WAITLIST_GROUP = "On the waitlist";
 
-function MoveForm({ divisions, divisionId, onTeam, onSave, onCancel, busy }: {
-  divisions: RosterDivision[]; divisionId: number | null; onTeam: boolean; busy: boolean;
+function MoveForm({ divisions, divisionId, onTeam, onSave, onCancel, busy, waitlisted = false }: {
+  divisions: RosterDivision[]; divisionId: number | null; onTeam: boolean; busy: boolean; waitlisted?: boolean;
   onSave: (teamId: number | null, note: string) => void; onCancel: () => void;
 }) {
   const [target, setTarget] = useState("");
@@ -29,6 +30,7 @@ function MoveForm({ divisions, divisionId, onTeam, onSave, onCancel, busy }: {
       </select>
       <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why? (kept in the log)" aria-label="Note" className={`${input} w-full`} />
       {target === "pool" && <p className="text-xs text-muted-foreground">If their draft is still running, their pick opens again and comes up next.</p>}
+      {waitlisted && <p className="text-xs font-medium text-violet-800 dark:text-violet-300">On the waitlist. Placing them on a team takes them off the waitlist; say why in the note.</p>}
       <div className="flex gap-2">
         <Button size="sm" disabled={busy || !target || note.trim().length < 3} onClick={() => onSave(target === "pool" ? null : Number(target), note)}>Save</Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
@@ -63,10 +65,11 @@ export function RosterBoard({ seasonId, initial, isAdmin }: { seasonId: number; 
   const unplacedByPool = useMemo(() => {
     const groups = new Map<string, typeof data.unplaced>();
     for (const u of data.unplaced.filter(match)) {
-      const k = u.pools?.[u.pools.length - 1] ?? "In no division's pool";
+      const k = u.waitlisted ? WAITLIST_GROUP : u.pools?.[u.pools.length - 1] ?? "In no division's pool";
       groups.set(k, [...(groups.get(k) ?? []), u]);
     }
-    return [...groups.entries()];
+    // The waitlist goes last: they aren't available until taken off it.
+    return [...groups.entries()].sort(([a], [b]) => Number(a === WAITLIST_GROUP) - Number(b === WAITLIST_GROUP));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.unplaced, q]);
 
@@ -154,7 +157,7 @@ export function RosterBoard({ seasonId, initial, isAdmin }: { seasonId: number; 
         {unplacedByPool.length === 0 && <p className="text-sm text-muted-foreground">Everyone is on a team.</p>}
         {unplacedByPool.map(([pool, list]) => (
           <div key={pool} className="space-y-1">
-            <h3 className="text-sm font-semibold text-foreground">{pool === "In no division's pool" ? pool : `In the ${pool} pool`} <span className="font-normal text-muted-foreground">({list.length})</span></h3>
+            <h3 className="text-sm font-semibold text-foreground">{pool === WAITLIST_GROUP ? "On the waitlist (scored, but in no draft pool)" : pool === "In no division's pool" ? pool : `In the ${pool} pool`} <span className="font-normal text-muted-foreground">({list.length})</span></h3>
             <ul className="grid gap-x-4 gap-y-1 text-sm md:grid-cols-2 xl:grid-cols-3">
               {list.map((u) => (
                 <li key={u.player_season_id}>
@@ -165,8 +168,8 @@ export function RosterBoard({ seasonId, initial, isAdmin }: { seasonId: number; 
                       className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"><ArrowRightLeft className="h-4 w-4" /></button>
                   </div>
                   {open === u.player_season_id && (
-                    <MoveForm divisions={data.divisions} divisionId={data.divisions.find((d) => d.name === u.pools?.[u.pools.length - 1])?.season_division_id ?? null} onTeam={false} busy={busy}
-                      onCancel={() => setOpen(null)} onSave={(teamId, note) => run(() => movePlayer(seasonId, u.player_season_id, teamId, note), `Placed ${u.first_name} ${u.last_name}.`)} />
+                    <MoveForm divisions={data.divisions} divisionId={data.divisions.find((d) => d.name === u.pools?.[u.pools.length - 1])?.season_division_id ?? null} onTeam={false} busy={busy} waitlisted={u.waitlisted}
+                      onCancel={() => setOpen(null)} onSave={(teamId, note) => run(() => movePlayer(seasonId, u.player_season_id, teamId, note), `Placed ${u.first_name} ${u.last_name}${u.waitlisted ? " and took them off the waitlist" : ""}.`)} />
                   )}
                 </li>
               ))}

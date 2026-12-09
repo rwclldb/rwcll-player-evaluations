@@ -73,7 +73,8 @@
     "test:age-chart-runtime": "node scripts/test-age-chart-runtime.cjs",
     "test:team-ratings-runtime": "node scripts/test-team-ratings-runtime.cjs",
     "test:test-dates-runtime": "node scripts/test-test-dates-runtime.cjs",
-    "test:season-backup-runtime": "node scripts/test-season-backup-runtime.cjs"
+    "test:season-backup-runtime": "node scripts/test-season-backup-runtime.cjs",
+    "test:waitlist-runtime": "node scripts/test-waitlist-runtime.cjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",

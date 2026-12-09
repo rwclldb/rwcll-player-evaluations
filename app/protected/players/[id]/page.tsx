@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { type RegistrationRow } from "@/lib/players";
 import { BirthdateField } from "./birthdate-field";
 import type { ChartEntry } from "@/lib/age-chart";
-import { removeExemption, saveExemption, saveRegistration, setCoachKid } from "../actions";
+import { removeExemption, saveExemption, saveRegistration, setCoachKid, setWaitlist } from "../actions";
+import { WaitlistBadge } from "@/components/waitlist-badge";
 import { EXEMPT_LABEL, type ExemptScope } from "@/components/exempt-badge";
 
 type Params = Promise<{ id: string }>;
@@ -20,10 +21,14 @@ const HISTORY_LABELS: Record<string, string> = {
   registration_added_on_site: "Added on site", birthdate_revealed: "Birthdate shown", player_checked_in: "Checked in",
   player_check_in_undone: "Check-in undone", registration_bib_set: "Bib set", player_exemption_set: "Exemption recorded",
   player_exemption_revoked: "Exemption removed", coach_kid_set: "Coach's kid changed", registration_synced_from_import: "Updated from import",
+  waitlist_changed: "Waitlist changed", roster_move: "Moved",
 };
 const LABELS: Record<string, string> = {
   first_name: "First name", last_name: "Last name", date_of_birth: "Birthdate", league_age: "Age group", evaluation_number: "Bib",
+  is_waitlisted: "On the waitlist", waitlist: "Waitlist",
 };
+
+const shown = (v: unknown) => (typeof v === "boolean" ? (v ? "Yes" : "No") : String(v ?? "—"));
 
 async function EditContent({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { id } = await params;
@@ -35,10 +40,10 @@ async function EditContent({ params, searchParams }: { params: Params; searchPar
   const psId = Number(id);
   if (!Number.isSafeInteger(psId) || psId <= 0) notFound();
   const { data } = await supabase.from("player_seasons")
-    .select("id, season_id, evaluation_number, league_age, league_age_source, registration_source, external_player_id, external_registration_id, is_coach_kid, players(id, first_name, last_name, has_birth_date), seasons(name, is_closed)")
+    .select("id, season_id, evaluation_number, league_age, league_age_source, registration_source, external_player_id, external_registration_id, is_coach_kid, is_waitlisted, team_id, players(id, first_name, last_name, has_birth_date), seasons(name, is_closed)")
     .eq("id", psId).maybeSingle();
   if (!data) notFound();
-  const reg = data as unknown as RegistrationRow & { external_registration_id: string | null; seasons: { name: string; is_closed: boolean } | null };
+  const reg = data as unknown as RegistrationRow & { external_registration_id: string | null; is_waitlisted: boolean; team_id: number | null; seasons: { name: string; is_closed: boolean } | null };
 
   // Through functions, so registrars see this player's history and score yes/no without reading the audit log or scores.
   const [{ data: auditData }, { data: hasScores }, { data: exemptionData }, { data: chartData }] = await Promise.all([
@@ -79,6 +84,29 @@ async function EditContent({ params, searchParams }: { params: Params; searchPar
           {reg.is_coach_kid ? "Not a coach's kid" : "Mark as coach's kid"}
         </Button>
       </form>
+
+      {/* Waitlist: scored as usual, but in no draft pool until taken off. */}
+      <section className={`space-y-3 rounded-lg border bg-card p-4 ${reg.is_waitlisted ? "border-violet-500/50" : "border-border"}`}>
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold text-foreground">Waitlist: {reg.is_waitlisted ? <WaitlistBadge /> : "Not on the waitlist"}</p>
+          <p className="text-xs text-muted-foreground">
+            {reg.is_waitlisted
+              ? "Scored at evaluations as usual, but left out of every draft pool and Make teams until taken off the waitlist. Moving them onto a team on Team rosters also takes them off."
+              : "Registered. Put a player on the waitlist when the league hasn't got a spot for them yet: they're still scored, but can't be drafted."}
+          </p>
+        </div>
+        {!reg.seasons?.is_closed && (reg.is_waitlisted || reg.team_id === null) && (
+          <form action={setWaitlist} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="registrationId" value={reg.id} />
+            <input type="hidden" name="value" value={reg.is_waitlisted ? "false" : "true"} />
+            <label className="min-w-48 flex-1 text-sm font-medium text-foreground">Reason
+              <input name="reason" required minLength={5} placeholder={reg.is_waitlisted ? "For example: spot opened in Majors, board approved" : "For example: registered after the cutoff"} className={input} />
+            </label>
+            <Button type="submit" variant="outline" className="min-h-11">{reg.is_waitlisted ? "Take off the waitlist" : "Put on the waitlist"}</Button>
+          </form>
+        )}
+        {!reg.is_waitlisted && reg.team_id !== null && <p className="text-xs text-muted-foreground">On a team now, so they can&apos;t go on the waitlist. Move them off the team on Team rosters first.</p>}
+      </section>
 
       {/* Exemption: what is waived, why, and who approved it. */}
       <section className="space-y-3 rounded-lg border border-border bg-card p-4">
@@ -176,7 +204,7 @@ async function EditContent({ params, searchParams }: { params: Params; searchPar
                       // Birthdates are never stored in the history (birthdate protection), only that one changed.
                       ...(h.after_data?.date_of_birth_changed ? ["Birthdate changed"] : []),
                       ...Object.keys(LABELS).filter((k) => k !== "date_of_birth" && JSON.stringify(h.before_data?.[k]) !== JSON.stringify(h.after_data?.[k]))
-                        .map((k) => `${LABELS[k]}: ${String(h.before_data?.[k] ?? "—")} → ${String(h.after_data?.[k] ?? "—")}`),
+                        .map((k) => `${LABELS[k]}: ${shown(h.before_data?.[k])} → ${shown(h.after_data?.[k])}`),
                     ].join("; ")}
                   </p>
                 )}

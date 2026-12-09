@@ -20,6 +20,7 @@ export const SPORTS_CONNECT_TEMPLATE: CsvTemplate = {
       note: name === "Registration Number" ? "the bib, if filled in; may be blank" : undefined,
     })),
     { name: "Coaches Kid", need: "optional", note: "Yes/No (or true/false); marks a coach's child" },
+    { name: "Waitlist", need: "optional", note: "true for players from the waitlist report, false for registered players; waitlisted players are scored but not drafted" },
     { name: "User Email", need: "optional", note: "the family's account email; only a fingerprint is kept, to suggest siblings and coach's kids" },
   ],
   tip: "Export the Enrollment Details report from Sports Connect; it already has these columns. A whole-number Registration Number becomes the player's bib when the row is committed (unless another player has that bib). Extra columns are ignored.",
