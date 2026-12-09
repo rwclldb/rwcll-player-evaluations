@@ -346,7 +346,7 @@ Internal tool for Redwood City Little League (RWCLL) to run spring player evalua
   - **Re-import:** a changed value waits for a tick on "Players already registered", with a purple box naming who came off and who went on the waitlist and a "Tick all waitlist changes" button. Putting a player who is on a team back on the waitlist is blocked.
   - **By hand:** player edit page, "Put on the waitlist" / "Take off the waitlist" with a reason (`admin_set_waitlist`, admins and registrars, audited `waitlist_changed`; refused for a player on a team or in a closed season).
   - **Placing:** Move player onto a team takes the player off the waitlist (audited with the move's note). Make teams refuses waitlisted players.
-  - **Shown:** "Waitlist"/"WL" badge on Players (with a filter), the scoring list and page, the draft report (CSV column, PDF, legend); draft setup lists "On the waitlist, not in the pool"; Team rosters lists them last. Roadmap: "Mark waitlisted players" (Before evaluations) and "Settle the waitlist before each draft" (Teams and draft). Season backup has a Waitlist column. Check-in shows "WL" too (`checkin_list` returns `is_waitlisted`, migration 20261209090000, not on hosted).
+  - **Shown:** "Waitlist"/"WL" badge on Players (with a filter), the scoring list and page, the draft report (CSV column, PDF, legend); draft setup lists "On the waitlist, not in the pool"; Team rosters lists them last. Roadmap: "Mark waitlisted players" (Before evaluations) and "Settle the waitlist before each draft" (Teams and draft). Season backup has a Waitlist column. Check-in shows "WL" too (`checkin_list` returns `is_waitlisted`, migration 20261209090000, on hosted).
 
 ## Tracked additions (confirmed requirements, not yet built)
 
