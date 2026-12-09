@@ -323,7 +323,7 @@ Internal tool for Redwood City Little League (RWCLL) to run spring player evalua
 
 ## Built 2026-12-09 (local only; migration not on hosted)
 
-- **Waitlist** (migration 20261125090000, test `test:waitlist-runtime`; decided 2026-12-09): `player_seasons.is_waitlisted`. Waitlisted players are registered, checked in and scored like everyone else, but are in no draft pool (`private.division_pool`), so drafts, automatic picks, sibling queues and Make teams skip them.
+- **Waitlist** (migration 20261127090000, test `test:waitlist-runtime`; decided 2026-12-09): `player_seasons.is_waitlisted`. Waitlisted players are registered, checked in and scored like everyone else, but are in no draft pool (`private.division_pool`), so drafts, automatic picks, sibling queues and Make teams skip them.
   - **Import:** Sports Connect has no waitlist field. The league merges its "registered" and "waitlist" reports and adds a **Waitlist** column (true/false; also "Wait List", "Waitlisted", Yes/No). Blank = not waitlisted on a new registration, no change on re-import; unclear values are flagged. The preview counts waitlisted/registered/blank and says when the file has no Waitlist column.
   - **Re-import:** a changed value waits for a tick on "Players already registered", with a purple box naming who came off and who went on the waitlist and a "Tick all waitlist changes" button. Putting a player who is on a team back on the waitlist is blocked.
   - **By hand:** player edit page, "Put on the waitlist" / "Take off the waitlist" with a reason (`admin_set_waitlist`, admins and registrars, audited `waitlist_changed`; refused for a player on a team or in a closed season).
